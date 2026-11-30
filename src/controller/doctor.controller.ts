@@ -17,7 +17,7 @@ class DoctorController {
 
       res.status(201).json({message: 'Doctor has been created!', id: data._id});
     } catch (e) {
-      res.status(400).json({message: e.message});
+      res.status(400).json({message: (e as Error).message});
     }
   }
 
@@ -54,13 +54,12 @@ class DoctorController {
         throw new Error('Some date already exist!');
       }
 
-      // Добавление даты.
-      doctor.slots.push(...dateArray);
-      await doctor.save();
+      // Добавление даты. save() перепроверял бы и уже прошедшие слоты, поэтому $push.
+      await DoctorModel.updateOne({_id: doctor_id}, {$push: {slots: {$each: dateArray}}});
 
       res.status(200).json({message: 'Date has been added!'});
     } catch (e) {
-      res.status(400).json({message: e.message});
+      res.status(400).json({message: (e as Error).message});
     }
   }
 }

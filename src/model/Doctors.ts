@@ -13,6 +13,9 @@ const setDoctorModel = new Schema({
     type: String,
     required: true,
   },
+  clinikAdress: {
+    type: String,
+  },
   slots: [{
     type: Date,
     required: true
