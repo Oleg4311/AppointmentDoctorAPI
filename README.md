@@ -2,7 +2,7 @@
 
 REST API записи на приём к врачу: регистрация пациента по телефону, добавление врача и его свободных слотов, бронирование слота, напоминания в лог.
 
-Ранний учебный проект, написан в марте 2023 года (по датам коммитов; `package.json` называет его `training-doctor-api-on-typescript`). Автор — Олег ([Oleg4311](https://github.com/Oleg4311)), full-stack разработчик. Доработки ноября 2026 года (исправление ошибок, тесты, CI, README) сделаны с помощью Claude Code; состояние до них отмечено тегом `original`.
+Ранний учебный проект, написан в марте 2023 года (по датам коммитов; `package.json` называет его `training-doctor-api-on-typescript`). Автор — Олег ([Oleg4311](https://github.com/Oleg4311)), full-stack разработчик. Доработки ноября 2026 года (исправление ошибок, тесты, CI, README) выполнены отдельно; состояние до них отмечено тегом `original`.
 
 ## Стек
 
@@ -58,4 +58,4 @@ CI (GitHub Actions) выполняет сборку, линт и тесты с M
 
 ## English
 
-Early training project (March 2023): a doctor appointment REST API on Express, TypeScript and MongoDB. Run MongoDB, copy `.env.example` to `.env`, then `npm ci && npm start`. Tests need a dedicated database in `DB`. No authentication, no read or cancel endpoints, in-memory reminders, dated dependencies. Polish was done with Claude Code; the original state is tagged `original`.
+Early training project (March 2023): a doctor appointment REST API on Express, TypeScript and MongoDB. Run MongoDB, copy `.env.example` to `.env`, then `npm ci && npm start`. Tests need a dedicated database in `DB`. No authentication, no read or cancel endpoints, in-memory reminders, dated dependencies. Polish was done later; the original state is tagged `original`.
