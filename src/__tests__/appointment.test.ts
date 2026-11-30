@@ -122,6 +122,19 @@ describe('POST Doctor appointment Endpoint', () => {
     done();
   });
 
+  it('should book a slot only once', async (done) => {
+    const date = new Date();
+    date.setHours(date.getHours() + 3, 0, 0, 0);
+    await DoctorModel.updateOne({_id: doctor._id}, {$push: {slots: date}});
+    const data = {user_id: user._id, doctor_id: doctor._id, slot: moment(date).format('YYYY-MM-DD HH:mm')};
+
+    const results = await Promise.all([1, 2, 3].map(() => server.post('/appointment').send(data)));
+
+    expect(results.map(r => r.status).sort()).toEqual([201, 400, 400]);
+
+    done();
+  });
+
   it('should return successful', async (done) => {
     const CorrectData = {
       user_id: user._id,

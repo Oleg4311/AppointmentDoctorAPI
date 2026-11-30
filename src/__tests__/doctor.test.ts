@@ -12,6 +12,7 @@ const server = supertest.agent(app);
 // Models
 import UserModel from "../model/Users";
 import DoctorModel from "../model/Doctors";
+import {clearPastSlots} from "../utils/clearPastDate";
 import {IDoctors} from "../interfaces/IDoctors";
 
 // Setting mongoose.
@@ -178,6 +179,24 @@ describe("PUT Doctor Endpoint", () => {
     expect(typeof resp.body).toBe('object');
     expect(resp.body).toHaveProperty('message');
     expect(resp.body.message).toBe('Some date already exist!');
+
+    done();
+  });
+
+  it('should add a date when the doctor still has a past slot', async (done) => {
+    const past = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    await DoctorModel.updateOne({_id: doctor._id}, {$push: {slots: past}});
+
+    const resp = await server.put('/doctor/add-date').send({
+      doctor_id: doctor._id,
+      dateTime: [moment().add(5, 'hours').format('YYYY-MM-DD HH:mm')]
+    });
+    expect(resp.status).toBe(200);
+
+    await clearPastSlots();
+    const updated = await DoctorModel.findById(doctor._id);
+    expect(updated!.slots.every(slot => slot > past)).toBe(true);
+    expect(updated!.slots).toHaveLength(2);
 
     done();
   });
