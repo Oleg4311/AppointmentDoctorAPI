@@ -4,6 +4,7 @@ import moment from "moment";
 
 // Utils
 import { logger } from "../utils/logger";
+import { getReminders } from "../utils/reminders";
 
 // Models
 import UserModel from "../model/Users";
@@ -38,14 +39,19 @@ class AppointmentController {
         throw new Error("Doctor not found!");
       }
 
-      const doctorTime = await DoctorModel.findOne({
-        _id: doctor.id,
-        slots: new Date(slot),
-      });
-      const doctorSlots = doctor.slots.map((i) =>
-        moment(i).format("YYYY-MM-DD HH:mm")
-      );
-      if (!doctorTime) {
+      const slotDate = new Date(slot);
+
+      // Слот снимается атомарно: из двух одновременных запросов пройдёт только один.
+      const claimed =
+        slotDate > new Date() &&
+        (await DoctorModel.findOneAndUpdate(
+          { _id: doctor.id, slots: slotDate },
+          { $pull: { slots: slotDate } }
+        ));
+      if (!claimed) {
+        const doctorSlots = doctor.slots.map((i) =>
+          moment(i).format("YYYY-MM-DD HH:mm")
+        );
         throw new Error(
           `Date not found. The doctor: ${doctor.name} has these dates: ${
             doctorSlots.length ? doctorSlots : "No date"
@@ -53,58 +59,28 @@ class AppointmentController {
         );
       }
 
-      const registered = await BookedUsers.create({
-        user_id,
-        doctor_id,
-        slot: new Date(slot),
-      });
-      if (!registered) {
-        throw new Error("Enter correct data!");
+      try {
+        await BookedUsers.create({ user_id, doctor_id, slot: slotDate });
+      } catch (e) {
+        await DoctorModel.updateOne(
+          { _id: doctor.id },
+          { $push: { slots: slotDate } }
+        );
+        throw e;
       }
-      await DoctorModel.findOneAndUpdate(
-        { _id: doctor.id, slots: new Date(slot) },
-        { $pull: { slots: new Date(slot) } }
-      );
 
       // Оповещения.
-      const dateNow = new Date();
-      const registeredDate = new Date(slot);
+      const registeredDate = slotDate;
+      const when = moment(registeredDate).format("YYYY-MM-DD HH:mm");
+      const messages = {
+        dayBefore: `| Привет ${user.name}! Напоминаем что вы записаны к ${doctor.spec} ${doctor.name} завтра в ${when}. Адрес клиники: ${doctor.clinikAdress}.`,
+        soon: `| Привет ${user.name}! Вам через 1,5 часа к ${doctor.spec} ${doctor.name} в ${when}. Адрес клиники: ${doctor.clinikAdress}.`,
+      };
 
-      if (dateNow.getDate() < registeredDate.getDate()) {
-        const date = new Date(slot);
-        date.setDate(date.getDate() - 1);
-        date.setHours(dateNow.getHours());
-        date.setMinutes(dateNow.getMinutes() + 1);
-
-        const job = new CronJob(date, () => {
-          logger.info(
-            `| Привет ${user.name}! Напоминаем что вы записаны к ${
-              doctor.spec
-            } ${doctor.name} завтра в ${moment(registeredDate).format(
-              "YYYY-MM-DD HH:mm"
-            )}. Адрес клиники: ${doctor.clinikAdress}.`
-          );
-        });
-        job.start();
-      }
-
-      if (
-        dateNow.getHours() <= (registeredDate.getHours() - 1, 5) &&
-        dateNow.getDate() === registeredDate.getDate()
-      ) {
-        const date = new Date(slot);
-        date.setHours(date.getHours() - 1, 5);
-
-        const job = new CronJob(date, () => {
-          logger.info(
-            `| Привет ${user.name}! Вам через 1,5 часа к ${doctor.spec} ${
-              doctor.name
-            } в ${moment(registeredDate).format(
-              "YYYY-MM-DD HH:mm"
-            )}. Адрес клиники: ${doctor.clinikAdress}.`
-          );
-        });
-        job.start();
+      for (const reminder of getReminders(new Date(), registeredDate)) {
+        new CronJob(reminder.at, () => {
+          logger.info(messages[reminder.kind]);
+        }).start();
       }
 
       logger.info(
@@ -118,7 +94,7 @@ class AppointmentController {
         message: `You were booked to the doctor: ${doctor.name}. Have a good day!`,
       });
     } catch (e) {
-      res.status(400).json({ message: e.message });
+      res.status(400).json({ message: (e as Error).message });
     }
   }
 }

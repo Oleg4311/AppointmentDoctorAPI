@@ -52,6 +52,17 @@ describe('POST USER Endpoint', () => {
     done();
   });
 
+  it('should return error phone message for a non-phone or missing value', async (done) => {
+    for (const phone of ['abc', undefined]) {
+      const resp = await server.post('/user').send({name: 'John', phone});
+
+      expect(resp.status).toBe(400);
+      expect(resp.body.message).toBe('Please enter correct phone!');
+    }
+
+    done();
+  });
+
   it('should return message about user creation', async (done) => {
 
     const resp = await server.post('/user').send(user);
