@@ -35,5 +35,7 @@ const optMongo = {
     job.start();
   } catch (e: any) {
     errorLogger.error(e.message);
+    console.error(`Failed to start: ${e.message}`);
+    process.exit(1);
   }
 })();
