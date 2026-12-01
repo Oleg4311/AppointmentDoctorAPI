@@ -13,20 +13,10 @@ import {job} from './utils/clearPastDate';
 
 const PORT: number | string = process.env.PORT || 5000;
 
-// Setting mongoose.
-const optMongo = {
-  promiseLibrary: global.Promise,
-  useNewUrlParser: true,
-  useFindAndModify: false,
-  useCreateIndex: true,
-  useUnifiedTopology: true,
-  autoIndex: false,
-};
-
 // Connecting mongodb and starting server
 (async () => {
   try {
-    await mongoose.connect(`${process.env.DB}`, optMongo);
+    await mongoose.connect(`${process.env.DB}`);
 
     app.listen(PORT, () => {
       console.log(`Server has been started! PORT ${PORT}`);

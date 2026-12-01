@@ -17,26 +17,16 @@ const user = {
   phone: '+380123456789'
 };
 
-// Setting mongoose.
-const optMongo = {
-  useNewUrlParser: true,
-  useFindAndModify: false,
-  useCreateIndex: true,
-  useUnifiedTopology: true,
-};
-
 describe('POST USER Endpoint', () => {
-  beforeAll(async (done) => {
-    await mongoose.connect(`${process.env.DB}`, optMongo);
-    done();
+  beforeAll(async () => {
+    await mongoose.connect(`${process.env.DB}`);
   });
 
-  afterAll(async (done) => {
+  afterAll(async () => {
     await mongoose.connection.close();
-    done();
   });
 
-  it('should return error phone message', async (done) => {
+  it('should return error phone message', async () => {
     const errorPhone = {
       name: 'John',
       phone: '+38012345678912'
@@ -49,10 +39,9 @@ describe('POST USER Endpoint', () => {
     expect(resp.body).toHaveProperty('message');
     expect(resp.body.message).toBe('Please enter correct phone!');
 
-    done();
   });
 
-  it('should return error phone message for a non-phone or missing value', async (done) => {
+  it('should return error phone message for a non-phone or missing value', async () => {
     for (const phone of ['abc', undefined]) {
       const resp = await server.post('/user').send({name: 'John', phone});
 
@@ -60,10 +49,9 @@ describe('POST USER Endpoint', () => {
       expect(resp.body.message).toBe('Please enter correct phone!');
     }
 
-    done();
   });
 
-  it('should return message about user creation', async (done) => {
+  it('should return message about user creation', async () => {
 
     const resp = await server.post('/user').send(user);
 
@@ -72,10 +60,9 @@ describe('POST USER Endpoint', () => {
     expect(resp.body).toHaveProperty('message');
     expect(resp.body.message).toBe('User has been created!');
 
-    done();
   });
 
-  it('should return error user message', async (done) => {
+  it('should return error user message', async () => {
     const resp = await server.post('/user').send(user);
 
     expect(resp.status).toBe(400);
@@ -83,15 +70,13 @@ describe('POST USER Endpoint', () => {
     expect(resp.body).toHaveProperty('message');
     expect(resp.body.message).toBe('User already exist!');
 
-    done();
   });
 
-  it('should return false. Delete test user', async (done) => {
+  it('should return false. Delete test user', async () => {
     await UserModel.findOneAndDelete({phone: user.phone});
 
     const userData = await UserModel.findOne({phone: user.phone});
     expect(userData).toBeFalsy();
 
-    done();
   });
 });
